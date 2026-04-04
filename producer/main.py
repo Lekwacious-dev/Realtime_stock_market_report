@@ -1,5 +1,5 @@
 from extract import connect_to_api, extract_json
-# from producer_setup import kafka_producer, topic
+from producer_setup import kafka_producer, topic
 import time
 
 def main() -> None:
@@ -21,7 +21,31 @@ def main() -> None:
     # Extract and format the relevant stock data
     data = extract_json(response)
 
+    # Set up the Kafka producer
+    producer = kafka_producer()
 
+    # send each stock record to the Kafka topic with a delay
+    for stock in data:
+        result = {
+        'date' : stock['date'],
+        'symbol' : stock['symbol'],
+        'open' : stock['open'],
+        'low' : stock['low'],
+        'high' : stock['high'],
+        'close' : stock['close']
+        }
+
+        producer.send(topic, result)
+        print(f"Data sent to Kafka topic '{topic}': {result}")
+
+        # Introduce a delay of 2 seconds between sending each record to avoid overwhelming the Kafka broker
+        time.sleep(2)
+
+    # Flush and close the producer to ensure all messages are sent before exiting
+    producer.flush()
+    producer.close()
+
+    return
 
 if __name__ == '__main__':
     main()
